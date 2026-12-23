@@ -1,0 +1,52 @@
+name: Build POCO C55 Pro Camera v2 APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Compile Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platforms;android-34 build-tools;34.0.0 platform-tools
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Rename APK for POCO C55
+        run: cp app/build/outputs/apk/debug/app-debug.apk PocoC55-ProCamera-v2.apk
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PocoC55-ProCamera-v2-APK
+          path: PocoC55-ProCamera-v2.apk
+          retention-days: 30
+
+      - name: Publish Direct APK Download in Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "v2.0-build-${{ github.run_number }}" PocoC55-ProCamera-v2.apk --title "C55 Pro Cam v2 APK (Build #${{ github.run_number }})" --notes "Includes Live Color Grading (10 presets + custom save + 11 real-time sliders + Before/After compare). Tap PocoC55-ProCamera-v2.apk below to download and install."
